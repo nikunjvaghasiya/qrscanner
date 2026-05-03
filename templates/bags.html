@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block page_title %}Bags & QRs{% endblock %}
+
+{% block content %}
+<div class="recent-activity glass-panel">
+    <h2>All Generated Bags</h2>
+    <p class="text-secondary mt-2">View all bags and their individual QR codes. Click Print to re-print the PDF.</p>
+    
+    {% if bags %}
+    <table class="data-table mt-4">
+        <thead>
+            <tr>
+                <th>Bag ID</th>
+                <th>Name</th>
+                <th>Quantity</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bag in bags %}
+            <tr>
+                <td><span class="badge">{{ bag.bag_id }}</span></td>
+                <td>{{ bag.name }}</td>
+                <td>{{ bag.qty }}</td>
+                <td>{{ bag.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <a href="{{ url_for('bag_detail', bag_id=bag.bag_id) }}" class="btn" style="background: rgba(255,255,255,0.1); padding: 0.5rem 1rem;">View QRs</a>
+                        <a href="/static/pdfs/{{ bag.bag_id }}_qrs.pdf" target="_blank" class="btn btn-primary" style="padding: 0.5rem 1rem;">🖨️ Print PDF</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state mt-4">
+        <p>No bags generated yet.</p>
+        <a href="{{ url_for('generate_page') }}" class="btn btn-primary mt-2">Generate First Bag</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

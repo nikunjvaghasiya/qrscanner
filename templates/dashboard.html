@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card glass-panel">
+        <div class="stat-icon">🛍️</div>
+        <div class="stat-info">
+            <h3>Total Bags</h3>
+            <p class="stat-number">{{ total_bags }}</p>
+        </div>
+    </div>
+    
+    <div class="stat-card glass-panel">
+        <div class="stat-icon">🔳</div>
+        <div class="stat-info">
+            <h3>Total QRs</h3>
+            <p class="stat-number">{{ total_qrs }}</p>
+        </div>
+    </div>
+    
+    <div class="stat-card glass-panel">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-info">
+            <h3>Recent Flags</h3>
+            <p class="stat-number">0</p>
+        </div>
+    </div>
+</div>
+
+<div class="recent-activity glass-panel mt-4">
+    <h2>Recent Bags Generated</h2>
+    {% if recent_bags %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Bag ID</th>
+                <th>Name</th>
+                <th>Quantity</th>
+                <th>Created At</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bag in recent_bags %}
+            <tr>
+                <td><span class="badge">{{ bag.bag_id }}</span></td>
+                <td>{{ bag.name }}</td>
+                <td>{{ bag.qty }}</td>
+                <td>{{ bag.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No bags generated yet.</p>
+        <a href="{{ url_for('generate_page') }}" class="btn btn-primary mt-2">Generate First Bag</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

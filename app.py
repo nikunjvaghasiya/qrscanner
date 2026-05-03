@@ -1,0 +1,123 @@
+from flask import Flask, jsonify, request, render_template, send_file
+from config import Config
+from models import db, Bag, QRCode
+from utils.qr_generator import generate_qrs_for_bag
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    # Initialize Flask extensions here
+    db.init_app(app)
+
+    # Define routes here
+    @app.route('/')
+    def index():
+        # Fetch some stats for the dashboard
+        total_bags = Bag.query.count()
+        total_qrs = QRCode.query.count()
+        recent_bags = Bag.query.order_by(Bag.created_at.desc()).limit(5).all()
+        return render_template('dashboard.html', total_bags=total_bags, total_qrs=total_qrs, recent_bags=recent_bags)
+
+    @app.route('/generate')
+    def generate_page():
+        return render_template('generate.html')
+
+    @app.route('/api/generate', methods=['POST'])
+    def api_generate():
+        data = request.json
+        bag_name = data.get('bag_name')
+        quantity = data.get('quantity')
+
+        if not bag_name or not quantity:
+            return jsonify({"error": "bag_name and quantity are required"}), 400
+
+        try:
+            quantity = int(quantity)
+            if quantity <= 0 or quantity > 1000:
+                return jsonify({"error": "quantity must be between 1 and 1000"}), 400
+        except ValueError:
+            return jsonify({"error": "quantity must be a number"}), 400
+
+        try:
+            pdf_url, bag_id = generate_qrs_for_bag(bag_name, quantity)
+            
+            return jsonify({
+                "success": True, 
+                "message": "Generated successfully", 
+                "pdf_url": pdf_url, 
+                "bag_id": bag_id
+            }), 200
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({"error": str(e)}), 500
+
+    @app.route('/dispatch')
+    def dispatch_page():
+        bags = Bag.query.order_by(Bag.created_at.desc()).all()
+        return render_template('dispatch.html', bags=bags)
+
+    @app.route('/api/dispatch', methods=['POST'])
+    def api_dispatch():
+        from utils.verifier import dispatch_bag
+        data = request.json
+        bag_id = data.get('bag_id')
+        vendor_id = data.get('vendor_id')
+
+        if not bag_id or not vendor_id:
+            return jsonify({"error": "bag_id and vendor_id required"}), 400
+
+        try:
+            result = dispatch_bag(bag_id, vendor_id)
+            return jsonify(result), 200
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({"error": str(e)}), 500
+
+    @app.route('/scanner')
+    def scanner_page():
+        return render_template('scanner.html')
+
+    @app.route('/api/scan', methods=['POST'])
+    def api_scan():
+        from utils.verifier import verify_scan
+        data = request.json
+        qr_id = data.get('qr_id')
+        returning_vendor_id = data.get('vendor_id')
+
+        if not qr_id or not returning_vendor_id:
+            return jsonify({"error": "qr_id and vendor_id required"}), 400
+
+        try:
+            result = verify_scan(qr_id, returning_vendor_id)
+            status_code = 200 if result['success'] else 400
+            return jsonify(result), status_code
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({"error": str(e)}), 500
+
+    @app.route('/bags')
+    def bags_list():
+        bags = Bag.query.order_by(Bag.created_at.desc()).all()
+        return render_template('bags.html', bags=bags)
+
+    @app.route('/tracker')
+    def tracker_page():
+        bags = Bag.query.options(db.joinedload(Bag.qr_codes)).order_by(Bag.created_at.desc()).all()
+        return render_template('tracker.html', bags=bags)
+
+    @app.route('/bags/<bag_id>')
+    def bag_detail(bag_id):
+        bag = Bag.query.get_or_404(bag_id)
+        qrs = QRCode.query.filter_by(bag_id=bag_id).order_by(QRCode.qr_id).all()
+        return render_template('bag_detail.html', bag=bag, qrs=qrs)
+
+    @app.route('/health')
+    def health_check():
+        return jsonify({"status": "healthy"}), 200
+
+    return app
+
+if __name__ == '__main__':
+    app = create_app()
+    app.run(debug=True, host='0.0.0.0')

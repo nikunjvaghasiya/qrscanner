@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block page_title %}Bag Detail: {{ bag.bag_id }}{% endblock %}
+
+{% block content %}
+<div class="generate-container">
+    <div class="glass-panel form-panel">
+        <h2>{{ bag.name }}</h2>
+        <p class="subtitle">Generated on {{ bag.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+        
+        <div class="mt-4" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 0.5rem; flex: 1;">
+                <span class="text-secondary">Total QRs</span>
+                <h3 style="font-size: 1.5rem; margin-top: 0.5rem;">{{ bag.qty }}</h3>
+            </div>
+            
+            <div style="flex: 1; display: flex; align-items: center;">
+                <a href="/static/pdfs/{{ bag.bag_id }}_qrs.pdf" target="_blank" class="btn btn-primary btn-block">🖨️ Open Print View</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="glass-panel info-panel">
+        <h3>QR Code Status</h3>
+        <div class="mt-3" style="max-height: 500px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 0.5rem; padding: 1rem;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <th style="padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--panel-border);">QR ID</th>
+                        <th style="padding: 0.5rem; text-align: right; border-bottom: 1px solid var(--panel-border);">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for qr in qrs %}
+                    <tr>
+                        <td style="padding: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>{{ qr.qr_id }}</strong></td>
+                        <td style="padding: 0.5rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            {% if qr.status == 'CREATED' %}
+                            <span class="badge" style="background: rgba(255,255,255,0.1); color: #cbd5e1;">{{ qr.status }}</span>
+                            {% elif qr.status == 'DISPATCHED' %}
+                            <span class="badge" style="background: rgba(59, 130, 246, 0.2); color: #93c5fd;">{{ qr.status }}</span>
+                            {% elif qr.status == 'RETURNED' %}
+                            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">{{ qr.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

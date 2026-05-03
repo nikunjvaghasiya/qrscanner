@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block page_title %}QR Scanner{% endblock %}
+
+{% block content %}
+<div class="scanner-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+    <!-- Scanner Input Area -->
+    <div class="glass-panel form-panel">
+        <h2>Scan Returned QR</h2>
+        <p class="subtitle">Make sure to set your Vendor ID before scanning.</p>
+        
+        <div class="form-group mt-3">
+            <label for="returning_vendor">Returning Vendor ID</label>
+            <input type="text" id="returning_vendor" placeholder="e.g. VENDOR-001" value="VENDOR-001">
+        </div>
+        
+        <div class="scan-mode-toggle mt-4" style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+            <button id="btn-hardware" class="btn btn-primary" style="flex: 1;">Hardware Scanner</button>
+            <button id="btn-camera" class="btn" style="flex: 1; background: rgba(255,255,255,0.1);">Use Camera</button>
+        </div>
+
+        <div id="hardware-scanner-area" class="form-group mt-2" style="background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 1rem; border: 2px dashed var(--accent-primary);">
+            <label for="scanner_input" style="font-weight: bold; color: var(--accent-primary);">Scan QR Code Here</label>
+            <input type="text" id="scanner_input" placeholder="Ready to scan..." autofocus style="font-size: 1.5rem; text-align: center; padding: 1rem;">
+            <p style="font-size: 0.8rem; text-align: center; margin-top: 0.5rem; color: var(--text-secondary);">Keep cursor in this field when using a physical scanner.</p>
+        </div>
+        
+        <div id="camera-scanner-area" class="form-group mt-2 hidden" style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 1rem;">
+            <div id="reader" style="width: 100%; min-height: 300px; border-radius: 0.5rem; overflow: hidden;"></div>
+            <p style="font-size: 0.8rem; text-align: center; margin-top: 0.5rem; color: var(--text-secondary);">Point your camera at the QR code.</p>
+        </div>
+        
+        <div id="scan-status-alert" class="mt-3 hidden" style="padding: 1.5rem; border-radius: 0.5rem; text-align: center; font-weight: bold; font-size: 1.2rem; transition: all 0.3s ease;">
+            <!-- Status message appears here -->
+        </div>
+    </div>
+    
+    <!-- Real-time Scan Log -->
+    <div class="glass-panel info-panel" style="display: flex; flex-direction: column;">
+        <h3>Scan Log</h3>
+        <div id="scan-log-container" class="mt-3" style="flex: 1; background: rgba(0,0,0,0.2); border-radius: 0.5rem; padding: 1rem; overflow-y: auto; max-height: 400px; display: flex; flex-direction: column; gap: 0.5rem;">
+            <!-- Log items injected here -->
+            <div class="text-secondary text-center empty-log">Waiting for scans...</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .scan-log-item {
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 4px solid transparent;
+        animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .scan-success { background: rgba(16, 185, 129, 0.1); border-left-color: var(--success); }
+    .scan-error { background: rgba(239, 68, 68, 0.1); border-left-color: var(--danger); }
+    .scan-warning { background: rgba(245, 158, 11, 0.1); border-left-color: var(--warning); }
+</style>
+
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+{% endblock %}
+{% endblock %}

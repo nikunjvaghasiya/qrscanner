@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block page_title %}Generate QR Codes{% endblock %}
+
+{% block content %}
+<div class="generate-container">
+    <div class="glass-panel form-panel">
+        <h2>Create New Bag</h2>
+        <p class="subtitle">Enter the details to generate a batch of unique QR codes.</p>
+        
+        <form id="generate-form" class="mt-4">
+            <div class="form-group">
+                <label for="bag_name">Bag Name</label>
+                <input type="text" id="bag_name" name="bag_name" placeholder="e.g. Summer Collection Batch A" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="quantity">Quantity (Number of QRs)</label>
+                <input type="number" id="quantity" name="quantity" min="1" max="1000" placeholder="e.g. 100" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block mt-4" id="submit-btn">
+                <span class="btn-text">Generate & Download PDF</span>
+                <span class="loader hidden"></span>
+            </button>
+        </form>
+        
+        <div id="status-message" class="mt-3 hidden"></div>
+    </div>
+    
+    <div class="info-panel glass-panel">
+        <h3>How it works</h3>
+        <ul class="info-list">
+            <li><span>1</span> A unique Bag ID (e.g. BAG001) is created automatically.</li>
+            <li><span>2</span> The requested number of QR codes are generated with IDs like BAG001-0001.</li>
+            <li><span>3</span> They are saved to the database to prevent future duplication.</li>
+            <li><span>4</span> A printable PDF is generated containing all QR codes ready for labeling.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

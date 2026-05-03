@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unique QR - Admin Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background Animated Orbs -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <h2>UniqueQR</h2>
+            </div>
+            <nav class="nav-menu">
+                <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+                    <span class="icon">📊</span> Dashboard
+                </a>
+                <a href="{{ url_for('generate_page') }}" class="nav-link {% if request.endpoint == 'generate_page' %}active{% endif %}">
+                    <span class="icon">🖨️</span> Generate QRs
+                </a>
+                <a href="{{ url_for('bags_list') }}" class="nav-link {% if request.endpoint == 'bags_list' or request.endpoint == 'bag_detail' %}active{% endif %}">
+                    <span class="icon">📦</span> Bags & QRs
+                </a>
+                <a href="{{ url_for('dispatch_page') }}" class="nav-link {% if request.endpoint == 'dispatch_page' %}active{% endif %}">
+                    <span class="icon">🚚</span> Dispatch Bag
+                </a>
+                <a href="{{ url_for('scanner_page') }}" class="nav-link {% if request.endpoint == 'scanner_page' %}active{% endif %}">
+                    <span class="icon">🔍</span> Scanner
+                </a>
+                <a href="{{ url_for('tracker_page') }}" class="nav-link {% if request.endpoint == 'tracker_page' %}active{% endif %}">
+                    <span class="icon">📋</span> QR Listing
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                <div class="user-profile">
+                    <div class="avatar">A</div>
+                    <span>Admin</span>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Main JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
