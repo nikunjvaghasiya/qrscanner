@@ -27,20 +27,26 @@ def create_app(config_class=Config):
     def api_generate():
         data = request.json
         bag_name = data.get('bag_name')
-        quantity = data.get('quantity')
+        items = data.get('items')
 
-        if not bag_name or not quantity:
-            return jsonify({"error": "bag_name and quantity are required"}), 400
+        if not bag_name or not items or not isinstance(items, list) or len(items) == 0:
+            return jsonify({"error": "bag_name and at least one item are required"}), 400
+
+        total_quantity = 0
+        for item in items:
+            try:
+                qty = int(item.get('quantity', 0))
+                if qty <= 0:
+                    return jsonify({"error": "quantity for each item must be greater than 0"}), 400
+                total_quantity += qty
+            except ValueError:
+                return jsonify({"error": "quantity must be a number"}), 400
+
+        if total_quantity > 1000:
+            return jsonify({"error": "total quantity must be less than or equal to 1000"}), 400
 
         try:
-            quantity = int(quantity)
-            if quantity <= 0 or quantity > 1000:
-                return jsonify({"error": "quantity must be between 1 and 1000"}), 400
-        except ValueError:
-            return jsonify({"error": "quantity must be a number"}), 400
-
-        try:
-            pdf_url, bag_id = generate_qrs_for_bag(bag_name, quantity)
+            pdf_url, bag_id = generate_qrs_for_bag(bag_name, items)
             
             return jsonify({
                 "success": True, 
@@ -103,8 +109,26 @@ def create_app(config_class=Config):
 
     @app.route('/tracker')
     def tracker_page():
-        bags = Bag.query.options(db.joinedload(Bag.qr_codes)).order_by(Bag.created_at.desc()).all()
-        return render_template('tracker.html', bags=bags)
+        qrs = QRCode.query.options(db.joinedload(QRCode.bag)).order_by(QRCode.created_at.desc()).all()
+        bags = Bag.query.all()
+        
+        # Analytics
+        total_qrs = len(qrs)
+        scanned_qrs = sum(1 for qr in qrs if qr.status == 'RETURNED')
+        
+        # Distinct values for filters
+        distinct_amounts = list(set(qr.amount for qr in qrs if qr.amount))
+        distinct_statuses = list(set(qr.status for qr in qrs))
+        distinct_bags = list(set(qr.bag_id for qr in qrs))
+        
+        analytics = {
+            'total_qrs': total_qrs,
+            'scanned_qrs': scanned_qrs,
+            'scan_rate': round((scanned_qrs / total_qrs * 100) if total_qrs > 0 else 0, 1)
+        }
+        
+        return render_template('tracker.html', qrs=qrs, analytics=analytics, 
+                               amounts=distinct_amounts, statuses=distinct_statuses, bags=distinct_bags)
 
     @app.route('/bags/<bag_id>')
     def bag_detail(bag_id):

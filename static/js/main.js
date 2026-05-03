@@ -8,7 +8,16 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             
             const bagName = document.getElementById('bag_name').value;
-            const quantity = document.getElementById('quantity').value;
+            
+            const items = [];
+            const rows = document.querySelectorAll('.item-row');
+            rows.forEach(row => {
+                const amount = row.querySelector('.item-amount').value;
+                const quantity = row.querySelector('.item-quantity').value;
+                if (amount && quantity) {
+                    items.push({ amount, quantity });
+                }
+            });
             
             const submitBtn = document.getElementById('submit-btn');
             const btnText = submitBtn.querySelector('.btn-text');
@@ -25,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/api/generate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ bag_name: bagName, quantity: quantity })
+                    body: JSON.stringify({ bag_name: bagName, items: items })
                 });
                 
                 if (response.ok) {

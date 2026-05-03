@@ -4,57 +4,93 @@
 
 {% block content %}
 <div class="glass-panel">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
-        <h2>QR Scan Tracker</h2>
-        <input type="text" id="qrSearch" placeholder="Search QR ID..." class="form-control" style="width: 300px; padding: 0.5rem 1rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: white; font-family: inherit;">
-    </div>
-    <p class="text-secondary mb-4">Bag wise listing of QR statuses. Search for a specific QR to see if it is scanned.</p>
-    
-    <div id="trackerList">
-        {% for bag in bags %}
-        <div class="bag-group mb-4" style="background: rgba(0,0,0,0.1); border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.05); padding: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="toggleBag('{{ bag.bag_id }}')">
-                <h3 style="margin: 0; font-size: 1.2rem;">{{ bag.name }} <span class="text-secondary" style="font-size: 0.9rem;">({{ bag.bag_id }})</span></h3>
-                <div style="display: flex; gap: 0.5rem;">
-                    {% set scanned = bag.qr_codes|selectattr('status', 'equalto', 'RETURNED')|list|length %}
-                    <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">Scanned: {{ scanned }}</span>
-                    <span class="badge" style="background: rgba(255,255,255,0.1);">Total: {{ bag.qty }}</span>
-                    <span style="font-size: 0.8rem; margin-left: 0.5rem;">▼</span>
-                </div>
+    <!-- Header & Analytics -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h2>QR Scan Tracker</h2>
+            <p class="text-secondary">Comprehensive listing of all generated QR codes and their statuses.</p>
+        </div>
+        
+        <div style="display: flex; gap: 1rem;">
+            <div class="analytic-card" style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 0.5rem; text-align: center; border: 1px solid rgba(255,255,255,0.1); min-width: 120px;">
+                <div style="font-size: 0.8rem; color: #9ca3af; text-transform: uppercase;">Total QRs</div>
+                <div style="font-size: 1.5rem; font-weight: bold;">{{ analytics.total_qrs }}</div>
             </div>
-            
-            <div id="qr-list-{{ bag.bag_id }}" class="mt-3" style="display: none; background: rgba(0,0,0,0.2); border-radius: 0.5rem; padding: 1rem; max-height: 400px; overflow-y: auto;">
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr>
-                            <th style="padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--panel-border);">QR ID</th>
-                            <th style="padding: 0.5rem; text-align: right; border-bottom: 1px solid var(--panel-border);">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for qr in bag.qr_codes %}
-                        <tr class="qr-row">
-                            <td class="qr-id-cell" style="padding: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>{{ qr.qr_id }}</strong></td>
-                            <td style="padding: 0.5rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.05);">
-                                {% if qr.status == 'CREATED' %}
-                                <span class="badge" style="background: rgba(255,255,255,0.1); color: #cbd5e1;">{{ qr.status }}</span>
-                                {% elif qr.status == 'DISPATCHED' %}
-                                <span class="badge" style="background: rgba(59, 130, 246, 0.2); color: #93c5fd;">{{ qr.status }}</span>
-                                {% elif qr.status == 'RETURNED' %}
-                                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">{{ qr.status }} (Scanned)</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="analytic-card" style="background: rgba(16, 185, 129, 0.1); padding: 1rem; border-radius: 0.5rem; text-align: center; border: 1px solid rgba(16, 185, 129, 0.2); min-width: 120px;">
+                <div style="font-size: 0.8rem; color: #6ee7b7; text-transform: uppercase;">Scanned</div>
+                <div style="font-size: 1.5rem; font-weight: bold; color: #10b981;">{{ analytics.scanned_qrs }}</div>
+            </div>
+            <div class="analytic-card" style="background: rgba(59, 130, 246, 0.1); padding: 1rem; border-radius: 0.5rem; text-align: center; border: 1px solid rgba(59, 130, 246, 0.2); min-width: 120px;">
+                <div style="font-size: 0.8rem; color: #93c5fd; text-transform: uppercase;">Scan Rate</div>
+                <div style="font-size: 1.5rem; font-weight: bold; color: #3b82f6;">{{ analytics.scan_rate }}%</div>
             </div>
         </div>
-        {% endfor %}
+    </div>
+    
+    <!-- Filters -->
+    <div class="filters-container" style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 0.5rem;">
+        <input type="text" id="qrSearch" placeholder="Search QR ID..." class="form-control" style="width: 200px; padding: 0.5rem 1rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: white; font-family: inherit;">
         
-        {% if not bags %}
-        <div class="empty-state mt-4">
-            <p>No bags generated yet.</p>
+        <select id="bagFilter" class="form-control" style="width: 150px; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: white;">
+            <option value="">All Bags</option>
+            {% for bag in bags|sort %}
+            <option value="{{ bag }}">{{ bag }}</option>
+            {% endfor %}
+        </select>
+        
+        <select id="amountFilter" class="form-control" style="width: 150px; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: white;">
+            <option value="">All Amounts</option>
+            {% for amount in amounts %}
+            <option value="{{ amount }}">{{ amount }}</option>
+            {% endfor %}
+        </select>
+
+        <select id="statusFilter" class="form-control" style="width: 150px; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.2); background: #1a1a1a; color: white;">
+            <option value="">All Statuses</option>
+            {% for status in statuses|sort %}
+            <option value="{{ status }}">{{ status }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    
+    <!-- Flat List Table -->
+    <div id="trackerList" style="background: rgba(0,0,0,0.1); border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.05); overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; min-width: 600px;">
+            <thead>
+                <tr style="background: rgba(0,0,0,0.2);">
+                    <th style="padding: 1rem; text-align: left; border-bottom: 1px solid var(--panel-border);">QR ID</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 1px solid var(--panel-border);">Bag ID</th>
+                    <th style="padding: 1rem; text-align: left; border-bottom: 1px solid var(--panel-border);">Amount</th>
+                    <th style="padding: 1rem; text-align: right; border-bottom: 1px solid var(--panel-border);">Status</th>
+                </tr>
+            </thead>
+            <tbody id="qrTableBody">
+                {% for qr in qrs %}
+                <tr class="qr-row" data-bag="{{ qr.bag_id }}" data-amount="{{ qr.amount|default('', true) }}" data-status="{{ qr.status }}">
+                    <td class="qr-id-cell" style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>{{ qr.qr_id }}</strong></td>
+                    <td style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);">{{ qr.bag_id }}</td>
+                    <td style="padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        {% if qr.amount %}₹ {{ qr.amount }}{% else %}-{% endif %}
+                    </td>
+                    <td style="padding: 1rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        {% if qr.status == 'CREATED' %}
+                        <span class="badge" style="background: rgba(255,255,255,0.1); color: #cbd5e1;">{{ qr.status }}</span>
+                        {% elif qr.status == 'DISPATCHED' %}
+                        <span class="badge" style="background: rgba(59, 130, 246, 0.2); color: #93c5fd;">{{ qr.status }}</span>
+                        {% elif qr.status == 'RETURNED' %}
+                        <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7;">{{ qr.status }}</span>
+                        {% else %}
+                        <span class="badge" style="background: rgba(255,255,255,0.1); color: #cbd5e1;">{{ qr.status }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not qrs %}
+        <div class="empty-state" style="padding: 2rem; text-align: center;">
+            <p>No QR codes generated yet.</p>
         </div>
         {% endif %}
     </div>
@@ -63,49 +99,42 @@
 
 {% block scripts %}
 <script>
-function toggleBag(bagId) {
-    const list = document.getElementById('qr-list-' + bagId);
-    if (list.style.display === 'none' || list.style.display === '') {
-        list.style.display = 'block';
-    } else {
-        list.style.display = 'none';
-    }
-}
-
-document.getElementById('qrSearch').addEventListener('input', function(e) {
-    const searchTerm = e.target.value.toLowerCase();
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('qrSearch');
+    const bagFilter = document.getElementById('bagFilter');
+    const amountFilter = document.getElementById('amountFilter');
+    const statusFilter = document.getElementById('statusFilter');
     const rows = document.querySelectorAll('.qr-row');
     
-    // Show/hide individual rows based on QR ID
-    rows.forEach(row => {
-        const qrId = row.querySelector('.qr-id-cell').textContent.toLowerCase();
-        if (qrId.includes(searchTerm)) {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
-        }
-    });
-    
-    // Hide/show bag groups depending on if they have matching rows
-    const bags = document.querySelectorAll('.bag-group');
-    bags.forEach(bag => {
-        let hasVisible = false;
-        bag.querySelectorAll('.qr-row').forEach(r => {
-            if (r.style.display !== 'none') hasVisible = true;
-        });
+    function filterRows() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const bagVal = bagFilter.value;
+        const amountVal = amountFilter.value;
+        const statusVal = statusFilter.value;
         
-        if (hasVisible) {
-            bag.style.display = '';
-            // If searching, automatically expand the bag
-            if (searchTerm !== '') {
-                bag.querySelector('div[id^="qr-list-"]').style.display = 'block';
+        rows.forEach(row => {
+            const qrId = row.querySelector('.qr-id-cell').textContent.toLowerCase();
+            const rBag = row.getAttribute('data-bag');
+            const rAmount = row.getAttribute('data-amount');
+            const rStatus = row.getAttribute('data-status');
+            
+            let matchSearch = qrId.includes(searchTerm);
+            let matchBag = bagVal === "" || rBag === bagVal;
+            let matchAmount = amountVal === "" || rAmount === amountVal;
+            let matchStatus = statusVal === "" || rStatus === statusVal;
+            
+            if (matchSearch && matchBag && matchAmount && matchStatus) {
+                row.style.display = '';
             } else {
-                bag.querySelector('div[id^="qr-list-"]').style.display = 'none';
+                row.style.display = 'none';
             }
-        } else {
-            bag.style.display = 'none';
-        }
-    });
+        });
+    }
+    
+    searchInput.addEventListener('input', filterRows);
+    bagFilter.addEventListener('change', filterRows);
+    amountFilter.addEventListener('change', filterRows);
+    statusFilter.addEventListener('change', filterRows);
 });
 </script>
 {% endblock %}

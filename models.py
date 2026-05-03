@@ -21,6 +21,7 @@ class QRCode(db.Model):
     qr_id = db.Column(db.String(50), primary_key=True) # e.g., BAG001-0042
     bag_id = db.Column(db.String(20), db.ForeignKey('bags.bag_id'), nullable=False)
     status = db.Column(db.String(20), default='CREATED') # CREATED, DISPATCHED, RETURNED
+    amount = db.Column(db.String(50), nullable=True) # Custom amount or text on QR
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     # Relationships
