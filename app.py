@@ -31,6 +31,10 @@ def create_app(config_class=Config):
 
         if not bag_name or not items or not isinstance(items, list) or len(items) == 0:
             return jsonify({"error": "bag_name and at least one item are required"}), 400
+            
+        existing_bag = Bag.query.filter_by(name=bag_name).first()
+        if existing_bag:
+            return jsonify({"error": f"A bag with the name '{bag_name}' already exists. Please choose a unique name."}), 400
 
         total_quantity = 0
         for item in items:
@@ -82,7 +86,10 @@ def create_app(config_class=Config):
 
     @app.route('/scanner')
     def scanner_page():
-        return render_template('scanner.html')
+        from models import DispatchLog
+        vendors = db.session.query(DispatchLog.vendor_id).distinct().all()
+        vendor_ids = [v[0] for v in vendors]
+        return render_template('scanner.html', vendors=vendor_ids)
 
     @app.route('/api/scan', methods=['POST'])
     def api_scan():

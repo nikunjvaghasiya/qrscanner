@@ -7,7 +7,7 @@ class Bag(db.Model):
     __tablename__ = 'bags'
 
     bag_id = db.Column(db.String(20), primary_key=True) # e.g., BAG001
-    name = db.Column(db.String(100), nullable=False)
+    name = db.Column(db.String(100), unique=True, nullable=False)
     qty = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     

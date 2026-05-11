@@ -11,12 +11,18 @@
         
         <div class="form-group mt-3">
             <label for="returning_vendor">Returning Vendor ID</label>
-            <input type="text" id="returning_vendor" placeholder="e.g. VENDOR-001" value="VENDOR-001">
+            <input type="text" id="returning_vendor" list="vendor-list" placeholder="e.g. VENDOR-001" value="">
+            <datalist id="vendor-list">
+                {% for vendor in vendors %}
+                <option value="{{ vendor }}">
+                {% endfor %}
+            </datalist>
         </div>
         
         <div class="scan-mode-toggle mt-4" style="display: flex; gap: 1rem; margin-bottom: 1rem;">
             <button id="btn-hardware" class="btn btn-primary" style="flex: 1;">Hardware Scanner</button>
             <button id="btn-camera" class="btn" style="flex: 1; background: rgba(255,255,255,0.1);">Use Camera</button>
+            <button id="btn-manual" class="btn" style="flex: 1; background: rgba(255,255,255,0.1);">Manual Entry</button>
         </div>
 
         <div id="hardware-scanner-area" class="form-group mt-2" style="background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 1rem; border: 2px dashed var(--accent-primary);">
@@ -28,6 +34,12 @@
         <div id="camera-scanner-area" class="form-group mt-2 hidden" style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 1rem;">
             <div id="reader" style="width: 100%; min-height: 300px; border-radius: 0.5rem; overflow: hidden;"></div>
             <p style="font-size: 0.8rem; text-align: center; margin-top: 0.5rem; color: var(--text-secondary);">Point your camera at the QR code.</p>
+        </div>
+        
+        <div id="manual-scanner-area" class="form-group mt-2 hidden" style="background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 1rem; border: 2px dashed var(--accent-primary);">
+            <label for="manual_input" style="font-weight: bold; color: var(--accent-primary);">Enter QR ID Manually</label>
+            <input type="text" id="manual_input" placeholder="e.g. BAG001-0042" style="font-size: 1.5rem; text-align: center; padding: 1rem; margin-bottom: 1rem;">
+            <button id="btn-manual-submit" class="btn btn-primary w-100">Verify & Update Status</button>
         </div>
         
         <div id="scan-status-alert" class="mt-3 hidden" style="padding: 1.5rem; border-radius: 0.5rem; text-align: center; font-weight: bold; font-size: 1.2rem; transition: all 0.3s ease;">

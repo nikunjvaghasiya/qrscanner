@@ -11,11 +11,11 @@ from models import db, Bag, QRCode
 
 def ensure_font_exists():
     font_dir = os.path.join('static', 'fonts')
-    font_path = os.path.join(font_dir, 'Roboto-Regular.ttf')
+    font_path = os.path.join(font_dir, 'Roboto-Black.ttf')
     if not os.path.exists(font_path):
         os.makedirs(font_dir, exist_ok=True)
-        # Download Roboto-Regular which supports Rupee symbol
-        url = "https://github.com/googlefonts/roboto/raw/main/src/hinted/Roboto-Regular.ttf"
+        # Download Roboto-Black which supports Rupee symbol
+        url = "https://github.com/googlefonts/roboto/raw/main/src/hinted/Roboto-Black.ttf"
         urllib.request.urlretrieve(url, font_path)
     return font_path
 
@@ -45,10 +45,7 @@ def generate_qrs_for_bag(bag_name, items):
     qr_images_data = []
     
     font_path = ensure_font_exists()
-    try:
-        font = ImageFont.truetype(font_path, 20)
-    except IOError:
-        font = ImageFont.load_default()
+
 
     qr_counter = 1
     for item in items:
@@ -76,24 +73,48 @@ def generate_qrs_for_bag(bag_name, items):
             if amount_val:
                 text = f"₹ {amount_val}"
                 draw = ImageDraw.Draw(img)
+                img_w, img_h = img.size
                 
-                # Calculate text size
+                # Start with a large font and scale down if it's too wide
+                current_font_size = 80
+                try:
+                    font = ImageFont.truetype(font_path, current_font_size)
+                except IOError:
+                    font = ImageFont.load_default()
+                    
                 try:
                     left, top, right, bottom = font.getbbox(text)
                     text_w = right - left
                     text_h = bottom - top
                 except AttributeError:
                     text_w, text_h = draw.textsize(text, font=font)
-                    
-                img_w, img_h = img.size
+                    left, top = 0, 0
                 
-                # Position text in center
-                x = (img_w - text_w) // 2
-                y = (img_h - text_h) // 2
+                # Max width for the text so it doesn't cover too much of the QR code
+                max_text_width = int(img_w * 0.55)
+                if text_w > max_text_width:
+                    scale = max_text_width / text_w
+                    current_font_size = int(current_font_size * scale)
+                    try:
+                        font = ImageFont.truetype(font_path, current_font_size)
+                        left, top, right, bottom = font.getbbox(text)
+                        text_w = right - left
+                        text_h = bottom - top
+                    except Exception:
+                        pass
+
+                # Position text such that its visual bounding box is exactly centered
+                x = (img_w - text_w) // 2 - left
+                y = (img_h - text_h) // 2 - top
                 
-                # Draw white box behind text
-                padding = 5
-                draw.rectangle([x - padding, y - padding, x + text_w + padding, y + text_h + padding], fill="white")
+                # Draw white box behind text (with padding)
+                padding = 8
+                box_left = x + left - padding
+                box_top = y + top - padding
+                box_right = x + left + text_w + padding
+                box_bottom = y + top + text_h + padding
+                
+                draw.rectangle([box_left, box_top, box_right, box_bottom], fill="white")
                 
                 # Draw text
                 draw.text((x, y), text, font=font, fill="black")

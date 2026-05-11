@@ -204,8 +204,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Webcam Scanner Logic
         const btnHardware = document.getElementById('btn-hardware');
         const btnCamera = document.getElementById('btn-camera');
+        const btnManual = document.getElementById('btn-manual');
         const hardwareArea = document.getElementById('hardware-scanner-area');
         const cameraArea = document.getElementById('camera-scanner-area');
+        const manualArea = document.getElementById('manual-scanner-area');
+        const manualInput = document.getElementById('manual_input');
+        const btnManualSubmit = document.getElementById('btn-manual-submit');
         
         let html5QrcodeScanner = null;
         let isProcessingScan = false;
@@ -277,9 +281,14 @@ document.addEventListener('DOMContentLoaded', () => {
             btnHardware.style.background = '';
             btnCamera.className = 'btn';
             btnCamera.style.background = 'rgba(255,255,255,0.1)';
+            if(btnManual) {
+                btnManual.className = 'btn';
+                btnManual.style.background = 'rgba(255,255,255,0.1)';
+            }
             
             hardwareArea.classList.remove('hidden');
             cameraArea.classList.add('hidden');
+            if(manualArea) manualArea.classList.add('hidden');
             
             if(html5QrcodeScanner) {
                 html5QrcodeScanner.clear();
@@ -293,9 +302,14 @@ document.addEventListener('DOMContentLoaded', () => {
             btnCamera.style.background = '';
             btnHardware.className = 'btn';
             btnHardware.style.background = 'rgba(255,255,255,0.1)';
+            if(btnManual) {
+                btnManual.className = 'btn';
+                btnManual.style.background = 'rgba(255,255,255,0.1)';
+            }
             
             cameraArea.classList.remove('hidden');
             hardwareArea.classList.add('hidden');
+            if(manualArea) manualArea.classList.add('hidden');
             
             if(!html5QrcodeScanner && typeof Html5QrcodeScanner !== 'undefined') {
                 html5QrcodeScanner = new Html5QrcodeScanner(
@@ -307,5 +321,46 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         });
+        
+        if (btnManual) {
+            btnManual.addEventListener('click', () => {
+                btnManual.className = 'btn btn-primary';
+                btnManual.style.background = '';
+                btnHardware.className = 'btn';
+                btnHardware.style.background = 'rgba(255,255,255,0.1)';
+                btnCamera.className = 'btn';
+                btnCamera.style.background = 'rgba(255,255,255,0.1)';
+                
+                manualArea.classList.remove('hidden');
+                hardwareArea.classList.add('hidden');
+                cameraArea.classList.add('hidden');
+                
+                if(html5QrcodeScanner) {
+                    html5QrcodeScanner.clear();
+                    html5QrcodeScanner = null;
+                }
+                manualInput.focus();
+            });
+            
+            const submitManualScan = () => {
+                const qrId = manualInput.value.trim();
+                if (qrId) {
+                    processScan(qrId);
+                    manualInput.value = '';
+                    manualInput.focus();
+                } else {
+                    alert("Please enter a valid QR ID");
+                }
+            };
+            
+            btnManualSubmit.addEventListener('click', submitManualScan);
+            
+            manualInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitManualScan();
+                }
+            });
+        }
     }
 });
