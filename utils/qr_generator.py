@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 from io import BytesIO
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.units import inch
+from reportlab.lib.units import inch, mm
 from reportlab.lib.utils import ImageReader
 from models import db, Bag, QRCode
 
@@ -137,45 +137,47 @@ def generate_qrs_for_bag(bag_name, items):
     # Ensure directory exists
     os.makedirs(os.path.dirname(pdf_path), exist_ok=True)
     
-    c = canvas.Canvas(pdf_path, pagesize=letter)
-    width, height = letter
+    # Page dimensions for 4-up 25mm x 25mm label roll
+    page_width = 104 * mm
+    page_height = 25 * mm
+    c = canvas.Canvas(pdf_path, pagesize=(page_width, page_height))
     
-    # Configuration for grid layout
+    # Configuration for row layout
     cols = 4
-    rows = 5
-    qr_size = 1.5 * inch
-    margin_x = (width - (cols * qr_size)) / 2
-    margin_y = height - qr_size - 1 * inch
+    label_width = 25 * mm
+    margin_x = (page_width - (cols * label_width)) / 2
+    
+    # QR dimensions
+    qr_size = 21 * mm # Leaves 4mm at the bottom for text
     
     x = margin_x
-    y = margin_y
     col_idx = 0
-    row_idx = 0
     
     for qr_id, img_buffer in qr_images_data:
-        # Draw QR code
+        # We need to center the QR code horizontally within the 25mm block
+        qr_x_offset = (label_width - qr_size) / 2
+        
+        # Draw QR code (leaving 4mm from the bottom)
         image = ImageReader(img_buffer)
-        c.drawImage(image, x, y, width=qr_size, height=qr_size)
+        c.drawImage(image, x + qr_x_offset, 4 * mm, width=qr_size, height=qr_size)
         
         # Draw text label below QR
-        c.setFont("Helvetica", 10)
-        text_width = c.stringWidth(qr_id, "Helvetica", 10)
-        c.drawString(x + (qr_size - text_width) / 2, y - 12, qr_id)
+        c.setFont("Helvetica", 6)
+        text_width = c.stringWidth(qr_id, "Helvetica", 6)
+        # Center the text horizontally
+        text_x = x + (label_width - text_width) / 2
+        c.drawString(text_x, 1 * mm, qr_id)
         
         col_idx += 1
-        x += qr_size
+        x += label_width
         
+        # If we reached 4 columns, end the page (the row)
         if col_idx >= cols:
+            c.showPage() # Start a new page for the next row
             col_idx = 0
             x = margin_x
-            row_idx += 1
-            y -= (qr_size + 0.5 * inch)
-            
-            if row_idx >= rows:
-                c.showPage() # Start new page
-                row_idx = 0
-                y = margin_y
                 
+    # Save PDF (if there were leftovers, they get saved on the last partial page)
     c.save()
     
     # Return the relative URL for the browser to access
