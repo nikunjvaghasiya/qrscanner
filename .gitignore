@@ -219,3 +219,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 static/
+# Google OAuth
+client_secret*.json
+token.json
+

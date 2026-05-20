@@ -49,6 +49,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         `;
                         statusMsg.classList.remove('hidden');
                         generateForm.reset();
+                        
+                        // Automatically open PDF in a new tab for printing
+                        window.open(data.pdf_url, '_blank');
                     } else {
                         throw new Error(data.error || 'Failed to generate QR codes');
                     }

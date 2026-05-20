@@ -8,6 +8,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch, mm
 from reportlab.lib.utils import ImageReader
 from models import db, Bag, QRCode
+from utils.gdrive_service import upload_pdf_to_drive
 
 def ensure_font_exists():
     font_dir = os.path.join('static', 'fonts')
@@ -69,6 +70,15 @@ def generate_qrs_for_bag(bag_name, items):
 
             img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
             
+            # Target size in mm → convert to pixels (assuming 300 DPI)
+            dpi = 300
+            width_mm, height_mm = 37, 25
+            width_px = int(width_mm / 25.4 * dpi)
+            height_px = int(height_mm / 25.4 * dpi)
+
+            # Use Resampling.LANCZOS instead of ANTIALIAS
+            img = img.resize((width_px, height_px), Image.Resampling.LANCZOS)
+            
             # Add text to center if amount is present
             if amount_val:
                 text = f"₹ {amount_val}"
@@ -121,7 +131,7 @@ def generate_qrs_for_bag(bag_name, items):
             
             # Save to BytesIO for PDF rendering
             img_buffer = BytesIO()
-            img.save(img_buffer, format="PNG")
+            img.save(img_buffer, format="PNG", dpi=(dpi, dpi))
             img_buffer.seek(0)
             
             qr_images_data.append((qr_id, img_buffer))
@@ -137,48 +147,55 @@ def generate_qrs_for_bag(bag_name, items):
     # Ensure directory exists
     os.makedirs(os.path.dirname(pdf_path), exist_ok=True)
     
-    # Page dimensions for 4-up 25mm x 25mm label roll
-    page_width = 104 * mm
-    page_height = 25 * mm
+    label_width = 37 * mm
+    label_height = 25 * mm
+    gap_x = 3 * mm
+    gap_y = 3 * mm
+    
+    cols = 2
+    
+    # Page dimensions for a 2-up thermal roll row (including gaps)
+    page_width = (label_width * cols) + (gap_x * (cols - 1))
+    page_height = label_height + gap_y
     c = canvas.Canvas(pdf_path, pagesize=(page_width, page_height))
     
-    # Configuration for row layout
-    cols = 4
-    label_width = 25 * mm
-    margin_x = (page_width - (cols * label_width)) / 2
-    
-    # QR dimensions
-    qr_size = 21 * mm # Leaves 4mm at the bottom for text
-    
-    x = margin_x
+    x = 0
+    # In ReportLab, origin (0,0) is bottom-left. Draw labels starting above the gap.
+    y = gap_y
     col_idx = 0
     
     for qr_id, img_buffer in qr_images_data:
-        # We need to center the QR code horizontally within the 25mm block
-        qr_x_offset = (label_width - qr_size) / 2
-        
-        # Draw QR code (leaving 4mm from the bottom)
+        # Draw QR code to completely fill the 37x25mm label
         image = ImageReader(img_buffer)
-        c.drawImage(image, x + qr_x_offset, 4 * mm, width=qr_size, height=qr_size)
+        c.drawImage(image, x, y, width=label_width, height=label_height)
         
         # Draw text label below QR
         c.setFont("Helvetica", 6)
         text_width = c.stringWidth(qr_id, "Helvetica", 6)
-        # Center the text horizontally
         text_x = x + (label_width - text_width) / 2
-        c.drawString(text_x, 1 * mm, qr_id)
+        # White background rectangle for the text to be visible over the QR code
+        c.setFillColorRGB(1, 1, 1)
+        c.rect(text_x - 1*mm, y + 0.5*mm, text_width + 2*mm, 2*mm, stroke=0, fill=1)
+        c.setFillColorRGB(0, 0, 0)
+        c.drawString(text_x, y + 1 * mm, qr_id)
         
         col_idx += 1
-        x += label_width
+        x += label_width + gap_x
         
-        # If we reached 4 columns, end the page (the row)
+        # If we reached columns limit, end the page (the row)
         if col_idx >= cols:
             c.showPage() # Start a new page for the next row
             col_idx = 0
-            x = margin_x
+            x = 0
                 
     # Save PDF (if there were leftovers, they get saved on the last partial page)
     c.save()
+    
+    # Upload to Google Drive
+    try:
+        upload_pdf_to_drive(pdf_path, pdf_filename)
+    except Exception as e:
+        print(f"Failed to upload to Google Drive: {e}")
     
     # Return the relative URL for the browser to access
     return f"/static/pdfs/{pdf_filename}", bag_id
